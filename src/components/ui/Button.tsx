@@ -1,4 +1,3 @@
-
 import type { ReactNode, MouseEventHandler } from "react";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -17,7 +16,7 @@ type Props = {
   type?: "button" | "submit" | "reset";
   disabled?: boolean;
   loading?: boolean;
-  onClick?: MouseEventHandler<HTMLButtonElement>;
+  onClick?: MouseEventHandler<HTMLButtonElement | HTMLAnchorElement>;
 };
 
 export default function Button({
@@ -34,21 +33,23 @@ export default function Button({
   onClick,
 }: Props) {
   const styles = {
-    primary: "bg-gold-400 text-navy-900 hover:bg-gold-300",
+    primary:
+      "bg-gold-400 text-navy-900 hover:bg-gold-300 shadow-[0_10px_25px_-8px_rgb(247_181_0/0.45)]",
     secondary: "bg-royal-600 text-white hover:bg-royal-700",
-    outline: "border-2 border-white text-white hover:bg-white/10",
-    outlineDark: "border-2 border-navy-900 text-navy-900",
+    outline: "border-2 border-white/60 text-white hover:border-white hover:bg-white/10",
+    outlineDark:
+      "border-2 border-navy-900 text-navy-900 hover:bg-navy-900 hover:text-white",
     ghost: "text-white hover:bg-white/10",
   };
 
   const sizes = {
     sm: "px-5 py-2 text-sm",
     md: "px-7 py-3 text-base",
-    lg: "px-9 py-4 text-lg",
+    lg: "px-8 py-4 text-base sm:text-lg",
   };
 
   const classes = cn(
-    "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-300",
+    "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed",
     styles[variant],
     sizes[size],
     fullWidth && "w-full",
@@ -68,7 +69,7 @@ export default function Button({
 
   if (href) {
     return (
-      <a href={href} className={classes}>
+      <a href={href} onClick={onClick} className={classes}>
         {content}
       </a>
     );

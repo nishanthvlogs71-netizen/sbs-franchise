@@ -22,7 +22,7 @@ const fontHeading = Poppins({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: `${siteConfig.name} – Franchise Business Opportunity`,
+    default: `${siteConfig.name} – ${siteConfig.networkName} | ${siteConfig.tagline}`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
@@ -36,12 +36,12 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: siteConfig.url,
     siteName: siteConfig.name,
-    title: `${siteConfig.name} – Franchise Business Opportunity`,
+    title: `${siteConfig.name} – ${siteConfig.networkName}`,
     description: siteConfig.description,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${siteConfig.name} – Franchise Business Opportunity`,
+    title: `${siteConfig.name} – ${siteConfig.networkName}`,
     description: siteConfig.description,
   },
   robots: {
@@ -62,6 +62,7 @@ const jsonLd = {
   "@type": "Organization",
   name: siteConfig.name,
   url: siteConfig.url,
+  email: siteConfig.email,
   telephone: siteConfig.phones[0].tel,
   address: {
     "@type": "PostalAddress",
