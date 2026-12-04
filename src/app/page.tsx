@@ -1,69 +1,168 @@
-import Image from "next/image";
+import HowItWorks from "@/components/sections/HowItWorks";
+import FranchiseBenefits from "@/components/sections/FranchiseBenefits";
+import WhyChooseUs from "@/components/sections/WhyChooseUs";
+import Navbar from "@/components/layout/Navbar";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="min-h-screen bg-white">
+      <Navbar />
+
+      <section className="min-h-[85vh] flex flex-col justify-center items-center text-center px-6 bg-slate-950 text-white">
+        <h1 className="text-5xl md:text-7xl font-bold">
+          Build Your Business
+          <span className="text-blue-500"> With Us.</span>
+        </h1>
+
+        <p className="mt-6 text-lg text-gray-300 max-w-2xl">
+          Join SBS Technologies and become part of
+          our growing franchise network.
+        </p>
+
+        <button className="mt-8 px-8 py-4 bg-blue-600 rounded-lg font-semibold hover:bg-blue-700">
+          Explore Franchise
+        </button>
+    
+      </section>
+
+      {/* About Section */}
+      <section id="about" className="py-24 px-6 bg-white text-slate-900">
+        <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
+
+          <div>
+            <p className="text-blue-600 font-bold uppercase tracking-widest">
+              About SBS Technologies
+            </p>
+
+            <h2 className="text-4xl font-bold mt-4">
+              Empowering Businesses Through Technology
+            </h2>
+
+            <p className="mt-6 text-gray-600 leading-8">
+              SBS Technologies is an IT and digital solutions company
+              focused on delivering technology services and business
+              opportunities through its franchise network.
+            </p>
+
+            <button className="mt-8 bg-blue-600 text-white px-7 py-3 rounded-lg">
+              Learn More
+            </button>
+          </div>
+
+          <div className="bg-slate-950 rounded-2xl p-12 text-white">
+            <h3 className="text-3xl font-bold text-yellow-400">
+              SBS Technologies
+            </h3>
+            <p className="mt-5 text-gray-300">
+              Innovation • Technology • Growth
+            </p>
+            <div className="mt-10 grid grid-cols-2 gap-5">
+              <div className="bg-slate-800 p-5 rounded-xl">
+                <h4 className="text-2xl font-bold">IT</h4>
+                <p className="text-gray-400">Solutions</p>
+              </div>
+              <div className="bg-slate-800 p-5 rounded-xl">
+                <h4 className="text-2xl font-bold">Digital</h4>
+                <p className="text-gray-400">Services</p>
+              </div>
+            </div>
+          </div>
+
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+     
+      </section>
+
+      {/* Franchise Opportunities */}
+      <section id="franchise" className="py-24 px-6 bg-slate-100 text-slate-900">
+        <div className="max-w-6xl mx-auto">
+
+          <div className="text-center mb-16">
+            <p className="text-blue-600 font-bold tracking-widest uppercase">
+              Grow With SBS
+            </p>
+            <h2 className="text-4xl font-bold mt-4">
+              Franchise Opportunities
+            </h2>
+            <p className="text-gray-600 mt-5">
+              Choose your business opportunity and grow with us.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+
+            <div className="bg-white p-8 rounded-2xl shadow-lg hover:-translate-y-2 transition">
+              <div className="text-4xl mb-6">💻</div>
+              <h3 className="text-2xl font-bold">IT Training Centre</h3>
+              <p className="text-gray-600 mt-4 leading-7">
+                Build a computer training centre offering
+                IT education and skill development.
+              </p>
+              <button className="mt-7 text-blue-600 font-bold">
+                Explore More →
+              </button>
+            </div>
+
+            <div className="bg-white p-8 rounded-2xl shadow-lg hover:-translate-y-2 transition">
+              <div className="text-4xl mb-6">🌐</div>
+              <h3 className="text-2xl font-bold">Digital Services</h3>
+              <p className="text-gray-600 mt-4 leading-7">
+                Provide digital solutions and technology
+                services to customers.
+              </p>
+              <button className="mt-7 text-blue-600 font-bold">
+                Explore More →
+              </button>
+            </div>
+
+            <div className="bg-white p-8 rounded-2xl shadow-lg hover:-translate-y-2 transition">
+              <div className="text-4xl mb-6">🏢</div>
+              <h3 className="text-2xl font-bold">Business Franchise</h3>
+              <p className="text-gray-600 mt-4 leading-7">
+                Start your own business with the SBS
+                Technologies franchise network.
+              </p>
+              <button className="mt-7 text-blue-600 font-bold">
+                Explore More →
+              </button>
+            </div>
+
+          </div>
         </div>
-      </main>
+      </section>
+      <section id="services" className="py-24 px-6 bg-white">
+  <div className="max-w-7xl mx-auto text-center">
+    <p className="text-blue-600 font-semibold tracking-widest">
+      WHAT WE OFFER
+    </p>
+
+    <h2 className="text-4xl font-bold text-slate-900 mt-4">
+      Our Services
+    </h2>
+
+    <p className="text-gray-500 mt-4">
+      Explore our professional IT and digital solutions.
+    </p>
+
+    <div className="grid md:grid-cols-3 gap-8 mt-12">
+      {[
+        ["💻", "Software Development", "Custom software and web application solutions."],
+        ["🌐", "Digital Marketing", "Online branding and business growth services."],
+        ["🎓", "IT Training", "Professional computer training and skill development."]
+      ].map(([icon, title, description]) => (
+        <div key={title} className="p-8 rounded-2xl shadow-lg border">
+          <div className="text-5xl">{icon}</div>
+          <h3 className="text-xl font-bold mt-5">{title}</h3>
+          <p className="text-gray-500 mt-3">{description}</p>
+        </div>
+      ))}
     </div>
+  </div>
+</section>
+<WhyChooseUs />
+<FranchiseBenefits />
+<HowItWorks />
+    </main>
+
+
   );
 }

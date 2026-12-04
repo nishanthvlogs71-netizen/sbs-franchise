@@ -1,26 +1,245 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ==========================================================================
+   SBS TECHNOLOGIES – BRAND THEME (Tailwind CSS v4)
+   Anything inside @theme becomes a CSS variable AND a Tailwind utility.
+   Example: --color-navy-900  ->  bg-navy-900, text-navy-900, border-navy-900
+   ========================================================================== */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@theme {
+  /* ---- Navy blue (backgrounds, headings, footer) ---- */
+  --color-navy-950: #050d21;
+  --color-navy-900: #081633;
+  --color-navy-800: #0c1f4a;
+  --color-navy-700: #12306b;
+  --color-navy-600: #1a418f;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* ---- Royal blue (buttons, links, accents) ---- */
+  --color-royal-50: #f3f7ff;
+  --color-royal-100: #e6eeff;
+  --color-royal-200: #cddcff;
+  --color-royal-300: #a3beff;
+  --color-royal-400: #6b97f7;
+  --color-royal-500: #3b72f0;
+  --color-royal-600: #2358d6;
+  --color-royal-700: #1b46b8;
+
+  /* ---- Golden yellow (CTAs, highlights) ---- */
+  --color-gold-300: #ffe08a;
+  --color-gold-400: #ffcc3d;
+  --color-gold-500: #f7b500;
+  --color-gold-600: #d99a00;
+  --color-gold-700: #a87500;
+
+  /* ---- Neutrals ---- */
+  --color-ink: #0b1630;
+  --color-muted: #5b6b8c;
+  --color-surface: #f4f7fd;
+  --color-line: #e2e8f5;
+
+  /* ---- Shape ---- */
+  --radius-card: 1.25rem;
+  --radius-pill: 999px;
+
+  /* ---- Shadows ---- */
+  --shadow-card: 0 4px 20px -4px rgb(8 22 51 / 0.08), 0 2px 6px -2px rgb(8 22 51 / 0.05);
+  --shadow-card-hover: 0 20px 40px -12px rgb(8 22 51 / 0.2);
+  --shadow-gold: 0 10px 30px -8px rgb(247 181 0 / 0.55);
+
+  /* ---- Animations (use as animate-float, animate-fade-up, ...) ---- */
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-fade-up: fade-up 0.7s ease-out both;
+  --animate-pulse-glow: pulse-glow 2.5s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(247 181 0 / 0.5); }
+    50% { box-shadow: 0 0 0 14px rgb(247 181 0 / 0); }
   }
 }
 
+/* Fonts are loaded in layout.tsx and exposed as --font-body / --font-heading */
+@theme inline {
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ==========================================================================
+   DESIGN VARIABLES (spacing that changes by screen size)
+   ========================================================================== */
+
+:root {
+  --header-height: 4.5rem;
+  --section-y: 4rem;
+  --gutter: 1rem;
+
+  --gradient-brand: linear-gradient(135deg, #050d21 0%, #0c1f4a 50%, #1a418f 100%);
+  --gradient-gold: linear-gradient(135deg, #ffe08a 0%, #f7b500 100%);
+}
+
+/* Tablet */
+@media (min-width: 768px) {
+  :root {
+    --header-height: 5rem;
+    --section-y: 5rem;
+    --gutter: 1.5rem;
+  }
+}
+
+/* Desktop */
+@media (min-width: 1024px) {
+  :root {
+    --section-y: 6.5rem;
+    --gutter: 2rem;
+  }
+}
+
+/* ==========================================================================
+   BASE STYLES
+   ========================================================================== */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* Keeps section titles from hiding under the fixed navbar */
+    scroll-padding-top: calc(var(--header-height) + 1rem);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    color: var(--color-navy-900);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  /* Fluid headings: they scale smoothly between mobile and desktop */
+  h1 { font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4rem); font-weight: 800; }
+  h2 { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem); font-weight: 700; }
+  h3 { font-size: clamp(1.125rem, 1rem + 0.6vw, 1.375rem); font-weight: 600; }
+
+  ::selection {
+    background: var(--color-gold-400);
+    color: var(--color-navy-900);
+  }
+
+  /* Visible keyboard focus (accessibility) */
+  :focus-visible {
+    outline: 3px solid var(--color-gold-400);
+    outline-offset: 3px;
+    border-radius: 0.25rem;
+  }
+
+  /* Tailwind v4 no longer shows a pointer cursor on buttons by default */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Slim branded scrollbar (desktop browsers) */
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: var(--color-navy-950); }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-royal-600);
+    border-radius: var(--radius-pill);
+  }
+
+  /* Respect users who prefer less motion */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ==========================================================================
+   REUSABLE UTILITIES (use them as normal class names in components)
+   ========================================================================== */
+
+/* Centered page width with responsive side padding */
+@utility container-page {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Responsive vertical spacing for every section */
+@utility section-padding {
+  padding-block: var(--section-y);
+}
+
+/* Golden gradient text, e.g. highlighted words in headings */
+@utility text-gradient-gold {
+  background-image: var(--gradient-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Navy-to-royal gradient background for hero and dark sections */
+@utility bg-brand-gradient {
+  background-image: var(--gradient-brand);
+}
+
+/* Subtle grid pattern overlay for dark backgrounds */
+@utility bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Frosted-glass effect (navbar, floating cards) */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.15);
+}
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100%;
+  height: auto;
+  overflow-y: auto;
+}
+
+body {
+  overflow-x: hidden;
+}
+html {
+  scroll-behavior: smooth;
+  overflow-y: auto;
+}
+
+body {
+  min-height: 100vh;
+  height: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+main {
+  height: auto;
+  overflow: visible;
 }
