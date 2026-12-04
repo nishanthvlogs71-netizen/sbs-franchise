@@ -1,4 +1,3 @@
-
 import { cn } from "@/lib/cn";
 import Reveal from "@/components/ui/Reveal";
 
@@ -34,18 +33,18 @@ export default function SectionHeading({
       {eyebrow && (
         <span
           className={cn(
-            "inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-widest ring-1",
+            "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[0.7rem] font-semibold uppercase tracking-wider ring-1 sm:px-4 sm:text-xs sm:tracking-widest",
             dark
               ? "bg-white/10 text-gold-300 ring-white/15"
               : "bg-royal-50 text-royal-700 ring-royal-200"
           )}
         >
-          <span className="size-1.5 rounded-full bg-gold-500" />
+          <span className="size-1.5 shrink-0 rounded-full bg-gold-500" />
           {eyebrow}
         </span>
       )}
 
-      <h2 className={cn("mt-4", dark && "text-white")}>
+      <h2 className={cn("mt-3.5 sm:mt-4", dark && "text-white")}>
         {title}
         {highlight && (
           <>
@@ -64,7 +63,7 @@ export default function SectionHeading({
       {description && (
         <p
           className={cn(
-            "mt-4 text-base sm:text-lg",
+            "mt-3.5 text-[0.95rem] leading-relaxed sm:mt-4 sm:text-lg",
             dark ? "text-royal-100/80" : "text-muted"
           )}
         >
@@ -74,7 +73,7 @@ export default function SectionHeading({
 
       <div
         className={cn(
-          "mt-6 flex",
+          "mt-5 flex sm:mt-6",
           align === "center" && "justify-center"
         )}
       >

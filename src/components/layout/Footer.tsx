@@ -13,10 +13,10 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-white/10 bg-navy-950 text-white">
-      <div className="container-page py-16">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+      <div className="container-page py-12 sm:py-16">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
           {/* Brand Summary */}
-          <div className="lg:col-span-1">
+          <div className="sm:col-span-2 lg:col-span-1">
             <a href="#home" aria-label="Back to top">
               <Logo />
             </a>
@@ -31,19 +31,22 @@ export default function Footer() {
           {/* Quick Links */}
           <div>
             <h3 className="text-base font-semibold text-white">Explore</h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-royal-100/75">
+            <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm text-royal-100/75 sm:grid-cols-1">
               {navLinks.map((link) => (
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="transition hover:text-gold-400"
+                    className="inline-block py-0.5 transition hover:text-gold-400"
                   >
                     {link.label}
                   </a>
                 </li>
               ))}
               <li>
-                <a href="#who-can-apply" className="transition hover:text-gold-400">
+                <a
+                  href="#who-can-apply"
+                  className="inline-block py-0.5 transition hover:text-gold-400"
+                >
                   Who Can Apply
                 </a>
               </li>
@@ -60,10 +63,10 @@ export default function Footer() {
                 <li key={plan.id}>
                   <a
                     href="#plans"
-                    className="flex items-center justify-between gap-2 transition hover:text-gold-400"
+                    className="flex items-center justify-between gap-2 py-0.5 transition hover:text-gold-400"
                   >
                     <span>{plan.name}</span>
-                    <span className="font-semibold text-gold-300">
+                    <span className="shrink-0 font-semibold text-gold-300">
                       {plan.price}
                     </span>
                   </a>
@@ -82,7 +85,7 @@ export default function Footer() {
                   href={siteConfig.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="transition hover:text-gold-400"
+                  className="break-all transition hover:text-gold-400"
                 >
                   {siteConfig.url}
                 </a>
@@ -91,7 +94,7 @@ export default function Footer() {
                 <Mail className="mt-0.5 size-4 shrink-0 text-gold-400" />
                 <a
                   href={`mailto:${siteConfig.email}`}
-                  className="transition hover:text-gold-400"
+                  className="break-all transition hover:text-gold-400"
                 >
                   {siteConfig.email}
                 </a>
@@ -118,7 +121,7 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-royal-100/60 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-center text-xs text-royal-100/60 sm:mt-12 sm:flex-row sm:pt-8 sm:text-left">
           <p>
             © {year} {footer.copyrightHolder}. All rights reserved.
           </p>

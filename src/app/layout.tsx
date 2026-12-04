@@ -28,6 +28,10 @@ export const metadata: Metadata = {
   description: siteConfig.description,
   keywords: [...siteConfig.keywords],
   applicationName: siteConfig.name,
+  icons: {
+    icon: "/images/sbs-logo.png",
+    apple: "/images/sbs-logo.png",
+  },
   authors: [{ name: siteConfig.name, url: siteConfig.url }],
   creator: siteConfig.name,
   alternates: { canonical: "/" },

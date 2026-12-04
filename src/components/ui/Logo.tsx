@@ -1,4 +1,4 @@
-
+import Image from "next/image";
 import { siteConfig } from "@/data/site";
 import { cn } from "@/lib/cn";
 
@@ -18,24 +18,27 @@ export default function Logo({
     .trim();
 
   return (
-    <span className={cn("inline-flex items-center gap-3", className)}>
-      <span className="relative grid size-11 place-items-center rounded-xl bg-linear-to-br from-royal-500 to-navy-700 shadow-lg ring-1 ring-white/25">
-        <span className="font-display text-[0.95rem] font-extrabold text-white">
-          SBS
-        </span>
-
-        <span
-          className={cn(
-            "absolute -right-1 -top-1 size-3 rounded-full bg-gold-400 ring-2",
-            isLight ? "ring-navy-900" : "ring-white"
-          )}
+    <span className={cn("inline-flex items-center gap-2.5 sm:gap-3", className)}>
+      <span
+        className={cn(
+          "relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-white p-0.5 shadow-md sm:size-11",
+          isLight ? "ring-1 ring-white/25" : "ring-1 ring-line"
+        )}
+      >
+        <Image
+          src="/images/sbs-logo.png"
+          alt="SBS Technologies logo"
+          width={44}
+          height={44}
+          priority
+          className="h-full w-full object-contain"
         />
       </span>
 
       <span className="flex flex-col leading-none">
         <span
           className={cn(
-            "font-display text-xl font-bold",
+            "font-display text-lg font-bold tracking-tight sm:text-xl",
             isLight ? "text-white" : "text-navy-900"
           )}
         >
@@ -44,7 +47,7 @@ export default function Logo({
 
         <span
           className={cn(
-            "mt-1 text-[0.65rem] font-semibold uppercase tracking-[0.28em]",
+            "mt-0.5 text-[0.58rem] font-semibold uppercase tracking-[0.22em] sm:mt-1 sm:text-[0.65rem] sm:tracking-[0.28em]",
             isLight ? "text-gold-400" : "text-gold-700"
           )}
         >

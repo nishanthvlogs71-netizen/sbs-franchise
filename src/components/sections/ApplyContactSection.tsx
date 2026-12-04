@@ -41,6 +41,9 @@ const enquirySchema = z.object({
 
 type EnquiryValues = z.infer<typeof enquirySchema>;
 
+const inputClasses =
+  "mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-navy-900 outline-none transition focus:border-royal-600 focus:bg-white sm:text-sm";
+
 export default function ApplyContactSection() {
   const [submittedData, setSubmittedData] = useState<EnquiryValues | null>(
     null
@@ -117,8 +120,8 @@ export default function ApplyContactSection() {
               "radial-gradient(ellipse at center, black 20%, transparent 75%)",
           }}
         />
-        <div className="absolute -left-24 top-0 size-96 rounded-full bg-royal-500/25 blur-3xl" />
-        <div className="absolute -right-24 bottom-0 size-96 rounded-full bg-gold-400/15 blur-3xl" />
+        <div className="absolute -left-24 top-0 size-80 rounded-full bg-royal-500/25 blur-3xl sm:size-96" />
+        <div className="absolute -right-24 bottom-0 size-80 rounded-full bg-gold-400/15 blur-3xl sm:size-96" />
       </div>
 
       <div className="container-page">
@@ -131,24 +134,34 @@ export default function ApplyContactSection() {
           description={finalCta.subtitle}
         />
 
-        <Reveal className="mt-8 flex flex-wrap justify-center gap-4">
-          <Button href="#franchise-form" size="lg" withArrow>
+        <Reveal className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4">
+          <Button
+            href="#franchise-form"
+            size="lg"
+            withArrow
+            className="w-full sm:w-auto"
+          >
             {finalCta.primaryButton}
           </Button>
-          <Button href="#contact" variant="outline" size="lg">
+          <Button
+            href="#contact"
+            variant="outline"
+            size="lg"
+            className="w-full sm:w-auto"
+          >
             {finalCta.secondaryButton}
           </Button>
         </Reveal>
 
         {/* Application Form + Contact Details Grid */}
-        <div className="mt-14 grid items-start gap-8 lg:grid-cols-12">
+        <div className="mt-10 grid items-start gap-6 sm:mt-14 sm:gap-8 lg:grid-cols-12">
           {/* Franchise Enquiry Form */}
           <Reveal className="lg:col-span-7">
             <div
               id="franchise-form"
-              className="rounded-card border border-line bg-white p-6 text-ink shadow-card-hover sm:p-8"
+              className="rounded-card border border-line bg-white p-5 text-ink shadow-card-hover sm:p-8"
             >
-              <h3 className="text-2xl font-bold text-navy-900">
+              <h3 className="text-xl font-bold text-navy-900 sm:text-2xl">
                 {applicationForm.title}
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">
@@ -156,7 +169,7 @@ export default function ApplyContactSection() {
               </p>
 
               {submittedData ? (
-                <div className="mt-6 rounded-2xl border border-royal-200 bg-royal-50 p-6">
+                <div className="mt-6 rounded-2xl border border-royal-200 bg-royal-50 p-5 sm:p-6">
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-royal-600" />
                     <div>
@@ -178,16 +191,18 @@ export default function ApplyContactSection() {
                     </div>
                   </div>
 
-                  <div className="mt-6 flex flex-wrap gap-3">
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                     <Button
                       href={buildMailtoHref(submittedData)}
                       variant="primary"
                       withArrow
+                      className="w-full sm:w-auto"
                     >
                       Send via Email ({siteConfig.email})
                     </Button>
                     <Button
                       variant="outlineDark"
+                      className="w-full sm:w-auto"
                       onClick={() => {
                         setSubmittedData(null);
                         reset();
@@ -201,9 +216,9 @@ export default function ApplyContactSection() {
                 <form
                   onSubmit={handleSubmit(onSubmit)}
                   noValidate
-                  className="mt-6 space-y-5"
+                  className="mt-6 space-y-4 sm:space-y-5"
                 >
-                  <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
                     <div>
                       <label
                         htmlFor="fullName"
@@ -216,7 +231,7 @@ export default function ApplyContactSection() {
                         type="text"
                         placeholder="Your full name"
                         {...register("fullName")}
-                        className="mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-navy-900 outline-none transition focus:border-royal-600 focus:bg-white"
+                        className={inputClasses}
                       />
                       {errors.fullName && (
                         <p className="mt-1 text-xs font-medium text-red-600">
@@ -235,9 +250,10 @@ export default function ApplyContactSection() {
                       <input
                         id="phone"
                         type="tel"
+                        inputMode="tel"
                         placeholder="+91 98765 43210"
                         {...register("phone")}
-                        className="mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-navy-900 outline-none transition focus:border-royal-600 focus:bg-white"
+                        className={inputClasses}
                       />
                       {errors.phone && (
                         <p className="mt-1 text-xs font-medium text-red-600">
@@ -247,7 +263,7 @@ export default function ApplyContactSection() {
                     </div>
                   </div>
 
-                  <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
                     <div>
                       <label
                         htmlFor="email"
@@ -258,9 +274,10 @@ export default function ApplyContactSection() {
                       <input
                         id="email"
                         type="email"
+                        inputMode="email"
                         placeholder="you@example.com"
                         {...register("email")}
-                        className="mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-navy-900 outline-none transition focus:border-royal-600 focus:bg-white"
+                        className={inputClasses}
                       />
                       {errors.email && (
                         <p className="mt-1 text-xs font-medium text-red-600">
@@ -281,7 +298,7 @@ export default function ApplyContactSection() {
                         type="text"
                         placeholder="e.g., Erode, Tamil Nadu"
                         {...register("cityState")}
-                        className="mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-navy-900 outline-none transition focus:border-royal-600 focus:bg-white"
+                        className={inputClasses}
                       />
                       {errors.cityState && (
                         <p className="mt-1 text-xs font-medium text-red-600">
@@ -291,7 +308,7 @@ export default function ApplyContactSection() {
                     </div>
                   </div>
 
-                  <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
                     <div>
                       <label
                         htmlFor="profile"
@@ -302,7 +319,7 @@ export default function ApplyContactSection() {
                       <select
                         id="profile"
                         {...register("profile")}
-                        className="mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-navy-900 outline-none transition focus:border-royal-600 focus:bg-white"
+                        className={inputClasses}
                       >
                         {applicationForm.profileOptions.map((option) => (
                           <option key={option} value={option}>
@@ -327,7 +344,7 @@ export default function ApplyContactSection() {
                       <select
                         id="plan"
                         {...register("plan")}
-                        className="mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-navy-900 outline-none transition focus:border-royal-600 focus:bg-white"
+                        className={inputClasses}
                       >
                         {applicationForm.planOptions.map((option) => (
                           <option key={option} value={option}>
@@ -355,7 +372,7 @@ export default function ApplyContactSection() {
                       rows={3}
                       placeholder="Tell us about your business goals, target city, or questions..."
                       {...register("message")}
-                      className="mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-navy-900 outline-none transition focus:border-royal-600 focus:bg-white"
+                      className={inputClasses}
                     />
                   </div>
 
@@ -374,71 +391,71 @@ export default function ApplyContactSection() {
           </Reveal>
 
           {/* Official Contact Card */}
-          <Reveal delay={0.12} className="lg:col-span-5">
+          <Reveal delay={0.1} className="lg:col-span-5">
             <aside
               id="contact"
-              className="glass rounded-card p-6 shadow-card-hover sm:p-8"
+              className="glass rounded-card p-5 shadow-card-hover sm:p-8"
             >
               <span className="inline-block rounded-full bg-gold-400/20 px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-gold-300">
                 Contact Our Team
               </span>
 
-              <h3 className="mt-4 font-display text-2xl font-bold uppercase tracking-tight text-white">
+              <h3 className="mt-4 font-display text-xl font-bold uppercase tracking-tight text-white sm:text-2xl">
                 {siteConfig.name}
               </h3>
-              <p className="mt-1 text-base font-medium text-gold-300">
+              <p className="mt-1 text-sm font-medium text-gold-300 sm:text-base">
                 {siteConfig.subtitle}
               </p>
-              <p className="mt-1 text-sm text-royal-100/75">
+              <p className="mt-1 text-xs text-royal-100/75 sm:text-sm">
                 {siteConfig.tagline}
               </p>
 
-              <ul className="mt-7 space-y-5 border-t border-white/15 pt-6">
-                <li className="flex items-start gap-3.5">
+              <ul className="mt-6 space-y-4 border-t border-white/15 pt-5 sm:mt-7 sm:space-y-5 sm:pt-6">
+                <li className="flex items-start gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-gold-400">
                     <Globe className="size-5" />
                   </span>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-royal-200/70">
+                  <div className="min-w-0">
+                    <p className="text-[0.7rem] font-semibold uppercase tracking-wider text-royal-200/70 sm:text-xs">
                       Website
                     </p>
                     <a
                       href={siteConfig.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-0.5 block text-base font-medium text-white transition hover:text-gold-300"
+                      className="mt-0.5 block break-all text-sm font-medium text-white transition hover:text-gold-300 sm:text-base"
                     >
                       {siteConfig.url}
                     </a>
                   </div>
                 </li>
 
-                <li className="flex items-start gap-3.5">
+                <li className="flex items-start gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-gold-400">
                     <Mail className="size-5" />
                   </span>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-royal-200/70">
+                  <div className="min-w-0">
+                    <p className="text-[0.7rem] font-semibold uppercase tracking-wider text-royal-200/70 sm:text-xs">
                       Email
                     </p>
                     <a
                       href={`mailto:${siteConfig.email}`}
-                      className="mt-0.5 block text-base font-medium text-white transition hover:text-gold-300"
+                      className="mt-0.5 block break-all text-sm font-medium text-white transition hover:text-gold-300 sm:text-base"
                     >
                       {siteConfig.email}
                     </a>
                   </div>
                 </li>
 
-                <li className="flex items-start gap-3.5">
+                <li className="flex items-start gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-gold-400">
                     <Phone className="size-5" />
                   </span>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-royal-200/70">
+                  <div className="min-w-0">
+                    <p className="text-[0.7rem] font-semibold uppercase tracking-wider text-royal-200/70 sm:text-xs">
                       Phone
                     </p>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium text-white">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-white sm:text-base">
                       {siteConfig.phones.map((phone, idx) => (
                         <span key={phone.tel} className="inline-flex items-center gap-2">
                           {idx > 0 && <span className="text-white/40">|</span>}
@@ -454,12 +471,12 @@ export default function ApplyContactSection() {
                   </div>
                 </li>
 
-                <li className="flex items-start gap-3.5">
+                <li className="flex items-start gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-gold-400">
                     <MapPin className="size-5" />
                   </span>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-royal-200/70">
+                  <div className="min-w-0">
+                    <p className="text-[0.7rem] font-semibold uppercase tracking-wider text-royal-200/70 sm:text-xs">
                       Office Address
                     </p>
                     <p className="mt-0.5 text-sm leading-relaxed text-royal-100/90 sm:text-base">

@@ -15,27 +15,29 @@ export default function SupportSection() {
           description={supportPillars.description}
         />
 
-        <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
           {supportPillars.categories.map((category, index) => (
-            <Reveal key={category.title} delay={index * 0.08} className="h-full">
-              <article className="group flex h-full flex-col rounded-card border border-line bg-surface p-6 shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-royal-300 hover:bg-white hover:shadow-card-hover">
-                <span className="grid size-13 place-items-center rounded-2xl bg-royal-600 text-white shadow-sm transition-all duration-300 group-hover:bg-navy-900 group-hover:text-gold-400">
-                  <SiteIcon
-                    name={category.icon}
-                    className="size-6"
-                    strokeWidth={1.8}
-                  />
-                </span>
+            <Reveal key={category.title} delay={index * 0.06} className="h-full">
+              <article className="group flex h-full flex-col rounded-card border border-line bg-surface p-5 shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-royal-300 hover:bg-white hover:shadow-card-hover sm:p-6">
+                <div className="flex items-center gap-3.5 sm:block">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-royal-600 text-white shadow-sm transition-all duration-300 group-hover:bg-navy-900 group-hover:text-gold-400 sm:size-12 sm:rounded-2xl">
+                    <SiteIcon
+                      name={category.icon}
+                      className="size-5 sm:size-6"
+                      strokeWidth={1.8}
+                    />
+                  </span>
 
-                <h3 className="mt-5 text-xl font-bold text-navy-900">
-                  {category.title}
-                </h3>
+                  <h3 className="text-lg font-bold text-navy-900 sm:mt-5 sm:text-xl">
+                    {category.title}
+                  </h3>
+                </div>
 
-                <ul className="mt-5 space-y-2.5 border-t border-line pt-4">
+                <ul className="mt-4 space-y-2 border-t border-line pt-4 sm:mt-5 sm:space-y-2.5">
                   {category.items.map((item) => (
                     <li
                       key={item}
-                      className="flex items-start gap-2 text-[0.94rem] leading-snug text-muted"
+                      className="flex items-start gap-2 text-sm leading-snug text-muted sm:text-[0.94rem]"
                     >
                       <Check className="mt-0.5 size-4 shrink-0 text-royal-600" />
                       <span>{item}</span>

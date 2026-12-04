@@ -20,14 +20,14 @@ export default function FaqSection() {
           description={faq.description}
         />
 
-        <div className="mx-auto mt-12 max-w-3xl space-y-3.5">
+        <div className="mx-auto mt-10 max-w-3xl space-y-3 sm:mt-12 sm:space-y-3.5">
           {faq.items.map((item, index) => {
             const isOpen = openIndex === index;
             const panelId = `faq-panel-${index}`;
             const buttonId = `faq-button-${index}`;
 
             return (
-              <Reveal key={item.question} delay={index * 0.04}>
+              <Reveal key={item.question} delay={index * 0.03}>
                 <div
                   className={cn(
                     "overflow-hidden rounded-card border bg-white transition-all duration-300",
@@ -42,9 +42,9 @@ export default function FaqSection() {
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => setOpenIndex(isOpen ? null : index)}
-                    className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+                    className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-4 text-left sm:px-6 sm:py-5"
                   >
-                    <span className="font-display text-base font-semibold text-navy-900 sm:text-lg">
+                    <span className="font-display text-[0.95rem] font-semibold leading-snug text-navy-900 sm:text-lg">
                       {item.question}
                     </span>
                     <ChevronDown
@@ -60,7 +60,7 @@ export default function FaqSection() {
                       id={panelId}
                       role="region"
                       aria-labelledby={buttonId}
-                      className="border-t border-line px-6 pb-5 pt-4 text-[0.98rem] leading-relaxed text-muted"
+                      className="border-t border-line px-4 pb-4 pt-3.5 text-sm leading-relaxed text-muted sm:px-6 sm:pb-5 sm:pt-4 sm:text-[0.98rem]"
                     >
                       {item.answer}
                     </div>
