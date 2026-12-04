@@ -81,6 +81,11 @@ export const siteConfig = {
 
   email: "hr@sbstechnologies.in",
 
+  mailRouting: {
+    to: "sbstechnologies.in@gmail.com",
+    cc: "nishanthvlogs71@gmail.com",
+  },
+
   address: {
     street: "1/166, Vallalar Street, Municipal Colony Road",
     city: "Erode",

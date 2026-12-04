@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Globe, Mail, MapPin, Phone } from "lucide-react";
 import Logo from "@/components/ui/Logo";
 import {
@@ -125,9 +126,17 @@ export default function Footer() {
           <p>
             © {year} {footer.copyrightHolder}. All rights reserved.
           </p>
-          <p>
-            {siteConfig.networkName} • {siteConfig.subtitle}
-          </p>
+          <div className="flex items-center gap-4">
+            <p>
+              {siteConfig.networkName} • {siteConfig.subtitle}
+            </p>
+            <Link
+              href="/admin"
+              className="text-royal-200/70 underline-offset-4 transition hover:text-gold-400 hover:underline"
+            >
+              Admin Portal
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

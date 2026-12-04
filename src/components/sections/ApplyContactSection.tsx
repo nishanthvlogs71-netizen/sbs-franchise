@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
+  AlertTriangle,
   CheckCircle2,
   Globe,
   Mail,
@@ -21,6 +22,7 @@ import {
   fullAddress,
   siteConfig,
 } from "@/data/site";
+import { phpApiEndpoint } from "@/lib/phpApi";
 
 const enquirySchema = z.object({
   fullName: z.string().trim().min(2, "Please enter your full name."),
@@ -41,13 +43,20 @@ const enquirySchema = z.object({
 
 type EnquiryValues = z.infer<typeof enquirySchema>;
 
+type SubmissionState = {
+  values: EnquiryValues;
+  referenceCode?: string;
+  mailDelivered: boolean;
+  backendSaved: boolean;
+  statusMessage: string;
+};
+
 const inputClasses =
   "mt-1.5 w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-navy-900 outline-none transition focus:border-royal-600 focus:bg-white sm:text-sm";
 
 export default function ApplyContactSection() {
-  const [submittedData, setSubmittedData] = useState<EnquiryValues | null>(
-    null
-  );
+  const [submission, setSubmission] = useState<SubmissionState | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
     register,
@@ -82,8 +91,56 @@ export default function ApplyContactSection() {
     };
   }, [setValue]);
 
-  const onSubmit = (data: EnquiryValues) => {
-    setSubmittedData(data);
+  const onSubmit = async (data: EnquiryValues) => {
+    setSubmitError(null);
+    try {
+      const response = await fetch(
+        phpApiEndpoint("/api/submit-enquiry.php"),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        }
+      );
+
+      const contentType = response.headers.get("content-type") ?? "";
+      if (!contentType.includes("application/json")) {
+        throw new Error("PHP backend returned a non-JSON response.");
+      }
+
+      const payload = (await response.json()) as {
+        success?: boolean;
+        referenceCode?: string;
+        mailDelivered?: boolean;
+        message?: string;
+      };
+
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.message || "Unable to submit enquiry.");
+      }
+
+      setSubmission({
+        values: data,
+        referenceCode: payload.referenceCode,
+        mailDelivered: Boolean(payload.mailDelivered),
+        backendSaved: true,
+        statusMessage:
+          payload.message ||
+          "Your franchise enquiry has been saved and routed to our team.",
+      });
+    } catch {
+      // Fallback when PHP backend is not running or reachable yet
+      setSubmitError(
+        `Could not reach the PHP backend server (${phpApiEndpoint("/api/submit-enquiry.php")}). You can send your enquiry directly via email below.`
+      );
+      setSubmission({
+        values: data,
+        mailDelivered: false,
+        backendSaved: false,
+        statusMessage:
+          "Your enquiry details are validated and ready to send directly via email.",
+      });
+    }
   };
 
   const buildMailtoHref = (data: EnquiryValues) => {
@@ -101,7 +158,7 @@ export default function ApplyContactSection() {
         `Notes: ${data.message || "N/A"}`,
       ].join("\n")
     );
-    return `mailto:${siteConfig.email}?subject=${subject}&body=${body}`;
+    return `mailto:${siteConfig.mailRouting.to}?cc=${encodeURIComponent(siteConfig.mailRouting.cc)}&subject=${subject}&body=${body}`;
   };
 
   return (
@@ -168,43 +225,58 @@ export default function ApplyContactSection() {
                 {applicationForm.description}
               </p>
 
-              {submittedData ? (
+              {submission ? (
                 <div className="mt-6 rounded-2xl border border-royal-200 bg-royal-50 p-5 sm:p-6">
                   <div className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-royal-600" />
+                    {submission.backendSaved ? (
+                      <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-royal-600" />
+                    ) : (
+                      <AlertTriangle className="mt-0.5 size-6 shrink-0 text-gold-600" />
+                    )}
                     <div>
                       <h4 className="font-display text-lg font-bold text-navy-900">
-                        Enquiry Ready for {submittedData.fullName}
+                        {submission.backendSaved
+                          ? `Enquiry Submitted (${submission.referenceCode})`
+                          : `Enquiry Ready for ${submission.values.fullName}`}
                       </h4>
                       <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                        Your details for{" "}
-                        <strong className="text-navy-900">
-                          {submittedData.plan}
-                        </strong>{" "}
-                        in{" "}
-                        <strong className="text-navy-900">
-                          {submittedData.cityState}
-                        </strong>{" "}
-                        have been validated. Send your enquiry directly via
-                        email or reach our franchise desk by phone.
+                        {submission.statusMessage}
                       </p>
+                      <p className="mt-2 text-xs text-muted">
+                        Mail routing:{" "}
+                        <strong className="text-navy-900">
+                          TO: {siteConfig.mailRouting.to}
+                        </strong>{" "}
+                        •{" "}
+                        <strong className="text-navy-900">
+                          CC: {siteConfig.mailRouting.cc}
+                        </strong>
+                      </p>
+                      {submitError && (
+                        <p className="mt-2 text-xs font-medium text-amber-800">
+                          {submitError}
+                        </p>
+                      )}
                     </div>
                   </div>
 
                   <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                    <Button
-                      href={buildMailtoHref(submittedData)}
-                      variant="primary"
-                      withArrow
-                      className="w-full sm:w-auto"
-                    >
-                      Send via Email ({siteConfig.email})
-                    </Button>
+                    {!submission.mailDelivered && (
+                      <Button
+                        href={buildMailtoHref(submission.values)}
+                        variant="primary"
+                        withArrow
+                        className="w-full sm:w-auto"
+                      >
+                        Send Mail Now
+                      </Button>
+                    )}
                     <Button
                       variant="outlineDark"
                       className="w-full sm:w-auto"
                       onClick={() => {
-                        setSubmittedData(null);
+                        setSubmission(null);
+                        setSubmitError(null);
                         reset();
                       }}
                     >
