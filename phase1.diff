@@ -1,0 +1,902 @@
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/.env.example php-backend/.env.example
+--- /home/claude/audit/be/.env.example	2026-12-04 13:38:19.000000000 +0000
++++ php-backend/.env.example	2026-12-05 11:31:58.346493854 +0000
+@@ -1,8 +1,10 @@
+ # SBS Franchise PHP + MySQL Backend Configuration
+ # Copy this file to .env and update with your production MySQL & SMTP credentials.
+ 
+-APP_ENV=production
+-ALLOWED_ORIGINS=http://localhost:3000,https://sbstechnologies.in,https://www.sbstechnologies.in
++# Use "development" on your own computer (shows detailed errors). Use "production" when live.
++APP_ENV=development
++# Websites allowed to call this API (your Next.js address). Add 127.0.0.1 if you open the site that way.
++ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000,https://sbstechnologies.in,https://www.sbstechnologies.in
+ 
+ # MySQL Connection
+ DB_HOST=127.0.0.1
+@@ -18,7 +20,8 @@
+ MAIL_FROM_NAME=SBS Technologies Franchise Portal
+ 
+ # SMTP Settings (Recommended for reliable Gmail delivery: use a Gmail App Password)
+-SMTP_ENABLED=true
++# Keep false until you have real SMTP details; the app then reports emails as NOT delivered.
++SMTP_ENABLED=false
+ SMTP_HOST=smtp.gmail.com
+ SMTP_PORT=587
+ SMTP_ENCRYPTION=tls
+@@ -26,7 +29,11 @@
+ SMTP_PASSWORD=your-gmail-app-password
+ 
+ # Admin Panel Auth
+-ADMIN_AUTH_SECRET=change-this-to-a-long-random-secret-key-at-least-32-chars
++# REQUIRED: random string, at least 32 characters. Generate one with:  php -r "echo bin2hex(random_bytes(32));"
++# Admin login is refused while this is empty or still the example text.
++ADMIN_AUTH_SECRET=
+ ADMIN_DEFAULT_NAME=SBS Admin
++# The first admin account is created from these values on first login (only if admin_users is empty).
+ ADMIN_DEFAULT_EMAIL=admin@sbstechnologies.in
+-ADMIN_DEFAULT_PASSWORD=ChangeMe@2026!
++# Must be 10+ characters and NOT the example value, or the first admin will not be created.
++ADMIN_DEFAULT_PASSWORD=
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/.gitignore php-backend/.gitignore
+--- /home/claude/audit/be/.gitignore	1970-01-01 00:00:00.000000000 +0000
++++ php-backend/.gitignore	2026-12-05 11:31:58.329075003 +0000
+@@ -0,0 +1,4 @@
++.env
++uploads/
++storage/
++*.log
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/.htaccess php-backend/.htaccess
+--- /home/claude/audit/be/.htaccess	1970-01-01 00:00:00.000000000 +0000
++++ php-backend/.htaccess	2026-12-05 11:31:58.327512898 +0000
+@@ -0,0 +1,13 @@
++# Apache / XAMPP hardening for php-backend (the PHP built-in server uses router.php instead).
++Options -Indexes
++
++# Never serve hidden files, secrets, SQL dumps, docs or lock files.
++<FilesMatch "(^\.|\.(env|sql|md|log|ini|lock|example|bak|sh)$)">
++    Require all denied
++</FilesMatch>
++
++# Private code and data folders: no direct web access.
++<IfModule mod_rewrite.c>
++    RewriteEngine On
++    RewriteRule ^(lib|config|database|uploads|storage)(/|$) - [F,L]
++</IfModule>
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/README.md php-backend/README.md
+--- /home/claude/audit/be/README.md	2026-12-04 13:39:29.000000000 +0000
++++ php-backend/README.md	2026-12-05 11:31:58.346986425 +0000
+@@ -24,19 +24,20 @@
+    Update:
+    - `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`
+    - `SMTP_ENABLED=true`, `SMTP_USERNAME`, and `SMTP_PASSWORD` (use a Google App Password for Gmail)
+-   - `ADMIN_AUTH_SECRET`, `ADMIN_DEFAULT_EMAIL`, and `ADMIN_DEFAULT_PASSWORD`
++   - `ADMIN_AUTH_SECRET` (random, 32+ characters), `ADMIN_DEFAULT_EMAIL`, and `ADMIN_DEFAULT_PASSWORD` (10+ characters, not the example value)
++   - `APP_ENV=development` on your own computer
+ 
+ 3. **Connect the Next.js Frontend**
+    In the Next.js root (`sbs-franchise/.env.local`), set:
+    ```env
+-   NEXT_PUBLIC_PHP_API_URL=http://localhost:8080
++   NEXT_PUBLIC_PHP_API_URL=http://localhost:8000
+    ```
+    *(In production on shared/cPanel PHP hosting, set it to `https://yourdomain.com/php-backend` or `/php-backend`.)*
+ 
+ 4. **Run Locally with PHP Built-in Server**
+    ```bash
+    cd php-backend
+-   php -S localhost:8080 router.php
++   php -S localhost:8000 router.php
+    ```
+ 
+ 5. **Admin Panel Access**
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/api/admin-enquiries.php php-backend/api/admin-enquiries.php
+--- /home/claude/audit/be/api/admin-enquiries.php	2026-12-04 13:39:27.000000000 +0000
++++ php-backend/api/admin-enquiries.php	2026-12-05 11:31:39.645962717 +0000
+@@ -25,8 +25,13 @@
+         $params = [];
+ 
+         if ($search !== '') {
+-            $where[] = '(reference_code LIKE :search OR full_name LIKE :search OR email LIKE :search OR phone LIKE :search OR city_state LIKE :search)';
+-            $params[':search'] = '%' . $search . '%';
++            // Each placeholder must be unique: PDO with native prepares (EMULATE_PREPARES=false)
++            // rejects a named parameter that is reused (SQLSTATE HY093).
++            $where[] = '(reference_code LIKE :search_ref OR full_name LIKE :search_name OR email LIKE :search_email OR phone LIKE :search_phone OR city_state LIKE :search_city)';
++            $like = '%' . $search . '%';
++            foreach (['ref', 'name', 'email', 'phone', 'city'] as $column) {
++                $params[':search_' . $column] = $like;
++            }
+         }
+         if ($status !== '' && in_array($status, $allowedStatuses, true)) {
+             $where[] = 'status = :status';
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/api/admin-login.php php-backend/api/admin-login.php
+--- /home/claude/audit/be/api/admin-login.php	2026-12-04 13:39:26.000000000 +0000
++++ php-backend/api/admin-login.php	2026-12-05 11:32:11.692983877 +0000
+@@ -12,6 +12,8 @@
+     Response::json(['success' => false, 'message' => 'Method not allowed.'], 405);
+ }
+ 
++Auth::assertConfigured($config['admin']);
++
+ $input = Response::getJsonBody();
+ $email = strtolower(trim((string) ($input['email'] ?? '')));
+ $password = (string) ($input['password'] ?? '');
+@@ -26,6 +28,18 @@
+     // Bootstrap default admin account on first run if admin_users table is empty
+     $count = (int) $pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
+     if ($count === 0) {
++        $bootstrapEmail = strtolower((string) $config['admin']['default_email']);
++        $bootstrapPassword = (string) $config['admin']['default_password'];
++        if (
++            !filter_var($bootstrapEmail, FILTER_VALIDATE_EMAIL)
++            || strlen($bootstrapPassword) < 10
++            || $bootstrapPassword === 'ChangeMe@2026!'
++        ) {
++            Response::json([
++                'success' => false,
++                'message' => 'No admin account exists yet. Set ADMIN_DEFAULT_EMAIL and a strong ADMIN_DEFAULT_PASSWORD (10+ characters, not the example value) in php-backend/.env, then try again.',
++            ], 500);
++        }
+         $bootstrapStmt = $pdo->prepare(
+             'INSERT INTO admin_users (name, email, password_hash, role) VALUES (:name, :email, :password_hash, :role)'
+         );
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/config/.htaccess php-backend/config/.htaccess
+--- /home/claude/audit/be/config/.htaccess	1970-01-01 00:00:00.000000000 +0000
++++ php-backend/config/.htaccess	2026-12-05 11:31:58.329075003 +0000
+@@ -0,0 +1,2 @@
++# No direct web access to this folder (Apache).
++Require all denied
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/config/config.php php-backend/config/config.php
+--- /home/claude/audit/be/config/config.php	1970-01-01 00:00:00.000000000 +0000
++++ php-backend/config/config.php	2026-12-05 11:31:39.595364445 +0000
+@@ -0,0 +1,57 @@
++<?php
++declare(strict_types=1);
++
++/**
++ * Central configuration. ALL secrets and recipients come from php-backend/.env
++ * (copy .env.example to .env). Nothing secret is stored in this file.
++ */
++require_once __DIR__ . '/../lib/Env.php';
++
++Env::load(dirname(__DIR__) . '/.env');
++
++// Fail with a clear JSON message (not a PHP fatal) when the backend has not been configured.
++if (!Env::has('DB_NAME') && !is_file(dirname(__DIR__) . '/.env')) {
++    if (PHP_SAPI !== 'cli') {
++        http_response_code(503);
++        header('Content-Type: application/json; charset=utf-8');
++    }
++    echo json_encode([
++        'success' => false,
++        'message' => 'Backend is not configured. Copy php-backend/.env.example to php-backend/.env and fill in the values.',
++    ]);
++    exit(1);
++}
++
++return [
++    'app' => [
++        'env' => Env::get('APP_ENV', 'production'),
++        'allowed_origins' => Env::list('ALLOWED_ORIGINS', 'http://localhost:3000'),
++    ],
++    'db' => [
++        'host' => Env::get('DB_HOST', '127.0.0.1'),
++        'port' => Env::get('DB_PORT', '3306'),
++        'name' => Env::get('DB_NAME', 'sbs_franchise'),
++        'user' => Env::get('DB_USER', 'root'),
++        'pass' => Env::get('DB_PASS', ''),
++    ],
++    // Mandatory recipients: every system email goes To MAIL_TO and CC MAIL_CC.
++    'mail' => [
++        'to' => Env::get('MAIL_TO', 'sbstechnologies.in@gmail.com'),
++        'cc' => Env::get('MAIL_CC', 'nishanthvlogs71@gmail.com'),
++        'from_email' => Env::get('MAIL_FROM_EMAIL', 'sbstechnologies.in@gmail.com'),
++        'from_name' => Env::get('MAIL_FROM_NAME', 'SBS Technologies Franchise Portal'),
++        'smtp_enabled' => Env::bool('SMTP_ENABLED', false),
++        'smtp_host' => Env::get('SMTP_HOST', ''),
++        'smtp_port' => (int) Env::get('SMTP_PORT', '587'),
++        'smtp_encryption' => Env::get('SMTP_ENCRYPTION', 'tls'),
++        'smtp_username' => Env::get('SMTP_USERNAME', ''),
++        'smtp_password' => Env::get('SMTP_PASSWORD', ''),
++    ],
++    'admin' => [
++        'auth_secret' => Env::get('ADMIN_AUTH_SECRET', ''),
++        'token_ttl_seconds' => (int) Env::get('ADMIN_TOKEN_TTL_SECONDS', '28800'),
++        'default_name' => Env::get('ADMIN_DEFAULT_NAME', 'SBS Admin'),
++        'default_email' => Env::get('ADMIN_DEFAULT_EMAIL', ''),
++        'default_password' => Env::get('ADMIN_DEFAULT_PASSWORD', ''),
++    ],
++];
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/database/.htaccess php-backend/database/.htaccess
+--- /home/claude/audit/be/database/.htaccess	1970-01-01 00:00:00.000000000 +0000
++++ php-backend/database/.htaccess	2026-12-05 11:31:58.329075003 +0000
+@@ -0,0 +1,2 @@
++# No direct web access to this folder (Apache).
++Require all denied
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/lib/.htaccess php-backend/lib/.htaccess
+--- /home/claude/audit/be/lib/.htaccess	1970-01-01 00:00:00.000000000 +0000
++++ php-backend/lib/.htaccess	2026-12-05 11:31:58.329075003 +0000
+@@ -0,0 +1,2 @@
++# No direct web access to this folder (Apache).
++Require all denied
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/lib/Auth.php php-backend/lib/Auth.php
+--- /home/claude/audit/be/lib/Auth.php	2026-12-04 13:38:25.000000000 +0000
++++ php-backend/lib/Auth.php	2026-12-05 11:32:11.692522627 +0000
+@@ -3,6 +3,19 @@
+ 
+ final class Auth
+ {
++    /** Returns the signing secret, or stops with a clear error if it is missing, a placeholder or too short. */
++    private static function secret(array $adminConfig): string
++    {
++        $secret = (string) ($adminConfig['auth_secret'] ?? '');
++        if (strlen($secret) < 32 || str_contains(strtolower($secret), 'change-this')) {
++            Response::json([
++                'success' => false,
++                'message' => 'Server is not configured: set ADMIN_AUTH_SECRET in php-backend/.env to a random value of at least 32 characters.',
++            ], 500);
++        }
++        return $secret;
++    }
++
+     private static function base64UrlEncode(string $data): string
+     {
+         return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+@@ -18,6 +31,12 @@
+         return $decoded === false ? '' : $decoded;
+     }
+ 
++    /** Call early so a misconfigured server fails before anything is written to the database. */
++    public static function assertConfigured(array $adminConfig): void
++    {
++        self::secret($adminConfig);
++    }
++
+     public static function issueToken(array $adminUser, array $adminConfig): string
+     {
+         $header = self::base64UrlEncode(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
+@@ -32,7 +51,7 @@
+         ]));
+ 
+         $signature = self::base64UrlEncode(
+-            hash_hmac('sha256', "{$header}.{$payload}", (string) $adminConfig['auth_secret'], true)
++            hash_hmac('sha256', "{$header}.{$payload}", self::secret($adminConfig), true)
+         );
+ 
+         return "{$header}.{$payload}.{$signature}";
+@@ -47,7 +66,7 @@
+ 
+         [$header, $payload, $signature] = $parts;
+         $expected = self::base64UrlEncode(
+-            hash_hmac('sha256', "{$header}.{$payload}", (string) $adminConfig['auth_secret'], true)
++            hash_hmac('sha256', "{$header}.{$payload}", self::secret($adminConfig), true)
+         );
+ 
+         if (!hash_equals($expected, $signature)) {
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/lib/Env.php php-backend/lib/Env.php
+--- /home/claude/audit/be/lib/Env.php	1970-01-01 00:00:00.000000000 +0000
++++ php-backend/lib/Env.php	2026-12-05 11:31:39.594325572 +0000
+@@ -0,0 +1,71 @@
++<?php
++declare(strict_types=1);
++
++/**
++ * Minimal .env loader. Real environment variables (e.g. set by the host)
++ * take priority over values in the .env file.
++ */
++final class Env
++{
++    /** @var array<string,string> */
++    private static array $values = [];
++    private static bool $loaded = false;
++
++    public static function load(string $file): void
++    {
++        self::$loaded = true;
++        if (!is_file($file) || !is_readable($file)) {
++            return;
++        }
++
++        foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
++            $line = trim($line);
++            if ($line === '' || $line[0] === '#' || !str_contains($line, '=')) {
++                continue;
++            }
++            [$key, $value] = explode('=', $line, 2);
++            $key = trim($key);
++            $value = trim($value);
++
++            if (strlen($value) >= 2 && ($value[0] === '"' || $value[0] === "'") && str_ends_with($value, $value[0])) {
++                $value = substr($value, 1, -1);
++            } else {
++                // allow trailing comments:  KEY=value # comment
++                $value = trim((string) preg_replace('/\s+#.*$/', '', $value));
++            }
++
++            if ($key !== '' && preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $key)) {
++                self::$values[$key] = $value;
++            }
++        }
++    }
++
++    public static function has(string $key): bool
++    {
++        return getenv($key) !== false || array_key_exists($key, self::$values);
++    }
++
++    public static function get(string $key, string $default = ''): string
++    {
++        $fromHost = getenv($key);
++        if ($fromHost !== false) {
++            return (string) $fromHost;
++        }
++        return self::$values[$key] ?? $default;
++    }
++
++    public static function bool(string $key, bool $default = false): bool
++    {
++        if (!self::has($key)) {
++            return $default;
++        }
++        return in_array(strtolower(self::get($key)), ['1', 'true', 'yes', 'on'], true);
++    }
++
++    /** @return string[] */
++    public static function list(string $key, string $default = ''): array
++    {
++        $items = array_map('trim', explode(',', self::get($key, $default)));
++        return array_values(array_filter($items, static fn (string $v): bool => $v !== ''));
++    }
++}
+diff -ruN -x node_modules -x .next -x .env -x '*.tsbuildinfo' /home/claude/audit/be/router.php php-backend/router.php
+--- /home/claude/audit/be/router.php	2026-12-04 13:39:29.000000000 +0000
++++ php-backend/router.php	2026-12-05 11:31:58.327112121 +0000
+@@ -1,19 +1,56 @@
+ <?php
+ declare(strict_types=1);
+ 
+-// Local development router for: php -S localhost:8080 router.php
+-$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+-$fullPath = __DIR__ . $path;
++/**
++ * Local development router.
++ *   cd php-backend
++ *   php -S localhost:8000 router.php
++ *
++ * SECURITY: this router is an allowlist. It never serves files directly
++ * (so .env, .sql, README, lib/, config/, database/ and anything else are NOT exposed).
++ * Only these requests are executed:
++ *   /                      -> api/health.php
++ *   /api/health            -> api/health.php
++ *   /api/<name>[.php]      -> api/<name>.php   (name = letters, digits, dashes)
++ * Everything else returns a JSON 404.
++ */
+ 
+-if ($path !== '/' && is_file($fullPath)) {
+-    return false;
++require_once __DIR__ . '/lib/Env.php';
++Env::load(__DIR__ . '/.env');
++
++$notFound = static function (): bool {
++    http_response_code(404);
++    header('Content-Type: application/json; charset=utf-8');
++    echo json_encode(['success' => false, 'message' => 'Endpoint not found.']);
++    return true;
++};
++
++$rawPath = (string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
++$path = rawurldecode($rawPath);
++
++// Reject anything suspicious before routing: NUL bytes, backslashes, traversal, double slashes.
++if (str_contains($path, "\0") || str_contains($path, '\\') || str_contains($path, '..') || str_contains($path, '//')) {
++    return $notFound();
+ }
+ 
+-if ($path === '/' || $path === '/api/health') {
++if ($path === '/' || $path === '/api/health' || $path === '/api/health.php') {
+     require __DIR__ . '/api/health.php';
+     return true;
+ }
+ 
+-http_response_code(404);
+-header('Content-Type: application/json');
+-echo json_encode(['success' => false, 'message' => 'Endpoint not found.']);
++if (preg_match('#^/api/([a-z0-9-]+)(?:\.php)?$#', $path, $matches) === 1) {
++    $name = $matches[1];
++
++    // test-db.php is a diagnostic page; only available when APP_ENV=development.
++    if ($name === 'test-db' && Env::get('APP_ENV', 'production') !== 'development') {
++        return $notFound();
++    }
++
++    $target = __DIR__ . '/api/' . $name . '.php';
++    if (is_file($target)) {
++        require $target;
++        return true;
++    }
++}
++
++return $notFound();
+diff -ruN -x node_modules -x .next -x '*.tsbuildinfo' /home/claude/audit/fe/.env.local.example frontend/.env.local.example
+--- /home/claude/audit/fe/.env.local.example	2026-12-04 13:39:37.000000000 +0000
++++ frontend/.env.local.example	2026-12-05 11:31:58.354689948 +0000
+@@ -1,4 +1,4 @@
+ # URL where the php-backend folder is served (no trailing slash).
+-# Local PHP built-in server example: http://localhost:8080
++# Local PHP built-in server example: http://localhost:8000
+ # Shared hosting / same-origin example: /php-backend
+-NEXT_PUBLIC_PHP_API_URL=http://localhost:8080
++NEXT_PUBLIC_PHP_API_URL=http://localhost:8000
+diff -ruN -x node_modules -x .next -x '*.tsbuildinfo' /home/claude/audit/fe/src/components/admin/AdminDashboard.tsx frontend/src/components/admin/AdminDashboard.tsx
+--- /home/claude/audit/fe/src/components/admin/AdminDashboard.tsx	2026-12-04 13:42:12.000000000 +0000
++++ frontend/src/components/admin/AdminDashboard.tsx	2026-12-05 07:17:51.556593829 +0000
+@@ -21,6 +21,12 @@
+ import Button from "@/components/ui/Button";
+ import { applicationForm, siteConfig } from "@/data/site";
+ import { phpApiEndpoint } from "@/lib/phpApi";
++import {
++  ApiError,
++  apiErrorFromResponse,
++  friendlyErrorMessage,
++  readApiJson,
++} from "@/lib/apiErrors";
+ import { cn } from "@/lib/cn";
+ 
+ type EnquiryStatus = "new" | "contacted" | "qualified" | "converted" | "archived";
+@@ -165,16 +171,19 @@
+         return null;
+       }
+ 
+-      const data = (await res.json()) as {
++      const data = await readApiJson<{
+         success?: boolean;
+         stats?: Stats;
+         enquiries?: Enquiry[];
+         mailLogs?: MailLog[];
+         message?: string;
+-      };
++      }>(res, phpApiEndpoint("/api/admin-enquiries.php"));
+ 
+       if (!res.ok || !data.success) {
+-        throw new Error(data.message || "Failed to load enquiries.");
++        throw apiErrorFromResponse(res.status, data, {
++          exposeServerMessage: true,
++          fallback: "Failed to load enquiries.",
++        });
+       }
+ 
+       return {
+@@ -205,7 +214,11 @@
+         }
+       } catch (err) {
+         setActionMsg(
+-          err instanceof Error ? err.message : "Could not load dashboard data."
++          friendlyErrorMessage(
++            err,
++            phpApiEndpoint("/api/admin-enquiries.php"),
++            "Could not load dashboard data."
++          )
+         );
+       } finally {
+         setLoading(false);
+@@ -228,7 +241,11 @@
+       .catch((err: unknown) => {
+         if (!cancelled) {
+           setActionMsg(
+-            err instanceof Error ? err.message : "Could not load dashboard data."
++            friendlyErrorMessage(
++              err,
++              phpApiEndpoint("/api/admin-enquiries.php"),
++              "Could not load dashboard data."
++            )
+           );
+         }
+       });
+@@ -252,29 +269,29 @@
+         }),
+       });
+ 
+-      const contentType = res.headers.get("content-type") ?? "";
+-      if (!contentType.includes("application/json")) {
+-        throw new Error(
+-          `PHP backend not reachable at ${phpApiEndpoint("/api/admin-login.php")}.`
+-        );
+-      }
+-
+-      const data = (await res.json()) as {
++      const data = await readApiJson<{
+         success?: boolean;
+         token?: string;
+         user?: AdminUser;
+         message?: string;
+-      };
++      }>(res, phpApiEndpoint("/api/admin-login.php"));
+ 
+       if (!res.ok || !data.success || !data.token) {
+-        throw new Error(data.message || "Invalid credentials.");
++        throw apiErrorFromResponse(res.status, data, {
++          exposeServerMessage: true,
++          fallback: "Invalid credentials.",
++        });
+       }
+ 
+       persistAdminToken(data.token);
+       setAdminUser(data.user ?? null);
+     } catch (err) {
+       setLoginError(
+-        err instanceof Error ? err.message : "Unable to connect to PHP server."
++        friendlyErrorMessage(
++          err,
++          phpApiEndpoint("/api/admin-login.php"),
++          "Unable to sign in."
++        )
+       );
+     } finally {
+       setLoggingIn(false);
+@@ -310,13 +327,16 @@
+           admin_notes: editNotes,
+         }),
+       });
+-      const data = (await res.json()) as {
++      const data = await readApiJson<{
+         success?: boolean;
+         enquiry?: Enquiry;
+         message?: string;
+-      };
++      }>(res, phpApiEndpoint("/api/admin-enquiries.php"));
+       if (!res.ok || !data.success) {
+-        throw new Error(data.message || "Failed to update enquiry.");
++        throw apiErrorFromResponse(res.status, data, {
++          exposeServerMessage: true,
++          fallback: "Failed to update enquiry.",
++        });
+       }
+       if (data.enquiry) {
+         setSelected(data.enquiry);
+@@ -324,7 +344,7 @@
+       setActionMsg("Enquiry updated.");
+       await fetchDashboard(token);
+     } catch (err) {
+-      setActionMsg(err instanceof Error ? err.message : "Update failed.");
++      setActionMsg(friendlyErrorMessage(err, phpApiEndpoint("/api/admin-enquiries.php"), "Update failed."));
+     } finally {
+       setSaving(false);
+     }
+@@ -346,11 +366,14 @@
+           resendMail: true,
+         }),
+       });
+-      const data = (await res.json()) as { success?: boolean; message?: string };
++      const data = await readApiJson<{ success?: boolean; message?: string }>(
++        res,
++        phpApiEndpoint("/api/admin-enquiries.php")
++      );
+       setActionMsg(data.message || "Mail action completed.");
+       await fetchDashboard(token);
+     } catch (err) {
+-      setActionMsg(err instanceof Error ? err.message : "Mail resend failed.");
++      setActionMsg(friendlyErrorMessage(err, phpApiEndpoint("/api/admin-enquiries.php"), "Mail resend failed."));
+     } finally {
+       setSaving(false);
+     }
+@@ -368,15 +391,21 @@
+           headers: { Authorization: `Bearer ${token}` },
+         }
+       );
+-      const data = (await res.json()) as { success?: boolean; message?: string };
++      const data = await readApiJson<{ success?: boolean; message?: string }>(
++        res,
++        phpApiEndpoint("/api/admin-enquiries.php")
++      );
+       if (!res.ok || !data.success) {
+-        throw new Error(data.message || "Delete failed.");
++        throw apiErrorFromResponse(res.status, data, {
++          exposeServerMessage: true,
++          fallback: "Delete failed.",
++        });
+       }
+       setSelected(null);
+       setActionMsg("Enquiry deleted.");
+       await fetchDashboard(token);
+     } catch (err) {
+-      setActionMsg(err instanceof Error ? err.message : "Delete failed.");
++      setActionMsg(friendlyErrorMessage(err, phpApiEndpoint("/api/admin-enquiries.php"), "Delete failed."));
+     }
+   };
+ 
+@@ -386,7 +415,15 @@
+       const res = await fetch(phpApiEndpoint("/api/admin-export.php"), {
+         headers: { Authorization: `Bearer ${token}` },
+       });
+-      if (!res.ok) throw new Error("Export failed.");
++      if (!res.ok) {
++        throw new ApiError(
++          res.status === 401 ? "client" : "server",
++          res.status === 401
++            ? "Your session has expired. Please sign in again."
++            : `CSV export failed (HTTP ${res.status}).`,
++          res.status
++        );
++      }
+       const blob = await res.blob();
+       const url = URL.createObjectURL(blob);
+       const a = document.createElement("a");
+@@ -395,7 +432,13 @@
+       a.click();
+       URL.revokeObjectURL(url);
+     } catch (err) {
+-      setActionMsg(err instanceof Error ? err.message : "CSV export failed.");
++      setActionMsg(
++        friendlyErrorMessage(
++          err,
++          phpApiEndpoint("/api/admin-export.php"),
++          "CSV export failed."
++        )
++      );
+     }
+   };
+ 
+diff -ruN -x node_modules -x .next -x '*.tsbuildinfo' /home/claude/audit/fe/src/components/sections/ApplyContactSection.tsx frontend/src/components/sections/ApplyContactSection.tsx
+--- /home/claude/audit/fe/src/components/sections/ApplyContactSection.tsx	2026-12-04 13:39:59.000000000 +0000
++++ frontend/src/components/sections/ApplyContactSection.tsx	2026-12-05 07:17:33.840656092 +0000
+@@ -23,6 +23,13 @@
+   siteConfig,
+ } from "@/data/site";
+ import { phpApiEndpoint } from "@/lib/phpApi";
++import {
++  ApiError,
++  allowsEmailFallback,
++  apiErrorFromResponse,
++  readApiJson,
++  unreachableMessage,
++} from "@/lib/apiErrors";
+ 
+ const enquirySchema = z.object({
+   fullName: z.string().trim().min(2, "Please enter your full name."),
+@@ -62,6 +69,7 @@
+     register,
+     handleSubmit,
+     setValue,
++    setError,
+     reset,
+     formState: { errors, isSubmitting },
+   } = useForm<EnquiryValues>({
+@@ -93,30 +101,45 @@
+ 
+   const onSubmit = async (data: EnquiryValues) => {
+     setSubmitError(null);
+-    try {
+-      const response = await fetch(
+-        phpApiEndpoint("/api/submit-enquiry.php"),
+-        {
+-          method: "POST",
+-          headers: { "Content-Type": "application/json" },
+-          body: JSON.stringify(data),
+-        }
+-      );
++    const endpoint = phpApiEndpoint("/api/submit-enquiry.php");
+ 
+-      const contentType = response.headers.get("content-type") ?? "";
+-      if (!contentType.includes("application/json")) {
+-        throw new Error("PHP backend returned a non-JSON response.");
+-      }
++    // Shown only when the enquiry was NOT saved and the visitor can email it instead.
++    const offerEmailFallback = (error: ApiError) => {
++      setSubmitError(error.message);
++      setSubmission({
++        values: data,
++        mailDelivered: false,
++        backendSaved: false,
++        statusMessage:
++          "Your enquiry was NOT saved on our server. You can send these details to our team by email instead.",
++      });
++    };
++
++    let response: Response;
++    try {
++      response = await fetch(endpoint, {
++        method: "POST",
++        headers: { "Content-Type": "application/json" },
++        body: JSON.stringify(data),
++      });
++    } catch {
++      offerEmailFallback(new ApiError("unreachable", unreachableMessage(endpoint)));
++      return;
++    }
+ 
+-      const payload = (await response.json()) as {
++    try {
++      const payload = await readApiJson<{
+         success?: boolean;
+         referenceCode?: string;
+         mailDelivered?: boolean;
+         message?: string;
+-      };
++        errors?: unknown;
++      }>(response, endpoint);
+ 
+       if (!response.ok || !payload.success) {
+-        throw new Error(payload.message || "Unable to submit enquiry.");
++        throw apiErrorFromResponse(response.status, payload, {
++          fallback: "Unable to submit enquiry.",
++        });
+       }
+ 
+       setSubmission({
+@@ -128,18 +151,24 @@
+           payload.message ||
+           "Your franchise enquiry has been saved and routed to our team.",
+       });
+-    } catch {
+-      // Fallback when PHP backend is not running or reachable yet
+-      setSubmitError(
+-        `Could not reach the PHP backend server (${phpApiEndpoint("/api/submit-enquiry.php")}). You can send your enquiry directly via email below.`
+-      );
+-      setSubmission({
+-        values: data,
+-        mailDelivered: false,
+-        backendSaved: false,
+-        statusMessage:
+-          "Your enquiry details are validated and ready to send directly via email.",
+-      });
++    } catch (err) {
++      const error =
++        err instanceof ApiError
++          ? err
++          : new ApiError("client", "Unable to submit enquiry.");
++
++      if (allowsEmailFallback(error.kind)) {
++        offerEmailFallback(error);
++        return;
++      }
++
++      // Validation or other rejection: keep the form open so the visitor can fix it.
++      for (const [field, message] of Object.entries(error.fieldErrors)) {
++        if (field in enquirySchema.shape) {
++          setError(field as keyof EnquiryValues, { type: "server", message });
++        }
++      }
++      setSubmitError(error.message);
+     }
+   };
+ 
+@@ -448,6 +477,15 @@
+                     />
+                   </div>
+ 
++                  {submitError && (
++                    <p
++                      role="alert"
++                      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
++                    >
++                      {submitError}
++                    </p>
++                  )}
++
+                   <Button
+                     type="submit"
+                     size="lg"
+diff -ruN -x node_modules -x .next -x '*.tsbuildinfo' /home/claude/audit/fe/src/lib/apiErrors.ts frontend/src/lib/apiErrors.ts
+--- /home/claude/audit/fe/src/lib/apiErrors.ts	1970-01-01 00:00:00.000000000 +0000
++++ frontend/src/lib/apiErrors.ts	2026-12-05 07:17:15.549791833 +0000
+@@ -0,0 +1,120 @@
++/**
++ * Shared helpers that turn PHP API failures into accurate, user-friendly messages.
++ * Each failure type gets its own message so a validation error is never reported as
++ * "server unreachable", and a server error is never reported as success.
++ */
++
++export type FailureKind =
++  | "unreachable" // the request never got an answer (server down, wrong URL/port, CORS)
++  | "invalid-response" // the server answered, but not with JSON
++  | "validation" // HTTP 4xx with field errors
++  | "server" // HTTP 5xx
++  | "client"; // other HTTP 4xx
++
++export class ApiError extends Error {
++  readonly kind: FailureKind;
++  readonly status?: number;
++  readonly fieldErrors: Record<string, string>;
++
++  constructor(
++    kind: FailureKind,
++    message: string,
++    status?: number,
++    fieldErrors: Record<string, string> = {}
++  ) {
++    super(message);
++    this.name = "ApiError";
++    this.kind = kind;
++    this.status = status;
++    this.fieldErrors = fieldErrors;
++  }
++}
++
++export function unreachableMessage(endpoint: string): string {
++  return `Could not reach the server at ${endpoint}. Check that the PHP backend is running and that NEXT_PUBLIC_PHP_API_URL points to it.`;
++}
++
++/** Read a JSON body, or throw an ApiError("invalid-response") if the server did not send JSON. */
++export async function readApiJson<T>(
++  res: Response,
++  endpoint: string
++): Promise<T> {
++  const contentType = res.headers.get("content-type") ?? "";
++  if (contentType.includes("application/json")) {
++    try {
++      return (await res.json()) as T;
++    } catch {
++      /* fall through to the invalid-response error below */
++    }
++  }
++  throw new ApiError(
++    "invalid-response",
++    `The server answered with an unexpected response (HTTP ${res.status}) from ${endpoint}. Please check the PHP backend configuration.`,
++    res.status
++  );
++}
++
++type FailurePayload = { message?: unknown; errors?: unknown } | null | undefined;
++
++/** Build the right ApiError for a response that was received but was not a success. */
++export function apiErrorFromResponse(
++  status: number,
++  payload: FailurePayload,
++  options: { exposeServerMessage?: boolean; fallback?: string } = {}
++): ApiError {
++  const serverMessage =
++    typeof payload?.message === "string" && payload.message.trim() !== ""
++      ? payload.message
++      : null;
++
++  const fieldErrors: Record<string, string> = {};
++  if (payload?.errors && typeof payload.errors === "object") {
++    for (const [key, value] of Object.entries(payload.errors)) {
++      if (typeof value === "string") fieldErrors[key] = value;
++    }
++  }
++
++  if (status >= 500) {
++    const generic = `The server could not process the request (HTTP ${status}). Nothing was saved. Please try again shortly.`;
++    return new ApiError(
++      "server",
++      options.exposeServerMessage && serverMessage
++        ? `${serverMessage} (HTTP ${status})`
++        : generic,
++      status
++    );
++  }
++
++  if (Object.keys(fieldErrors).length > 0) {
++    return new ApiError(
++      "validation",
++      serverMessage ?? "Please correct the highlighted fields.",
++      status,
++      fieldErrors
++    );
++  }
++
++  return new ApiError(
++    "client",
++    serverMessage ?? options.fallback ?? `The request was rejected (HTTP ${status}).`,
++    status
++  );
++}
++
++/** Message to show for any thrown value from a fetch() flow. */
++export function friendlyErrorMessage(
++  err: unknown,
++  endpoint: string,
++  fallback: string
++): string {
++  if (err instanceof ApiError) return err.message;
++  // fetch() rejects with a TypeError when it gets no HTTP response at all
++  if (err instanceof TypeError) return unreachableMessage(endpoint);
++  if (err instanceof Error && err.message) return err.message;
++  return fallback;
++}
++
++/** True when a failure means nothing was saved and the visitor may use the email fallback. */
++export function allowsEmailFallback(kind: FailureKind): boolean {
++  return kind === "unreachable" || kind === "invalid-response" || kind === "server";
++}
